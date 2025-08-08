@@ -1,0 +1,777 @@
+{
+  "name": "El Chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Merge').item.json.text || $('Recepcion Mensaje').item.json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "Rol: Eres un asistente financiero experto y preciso. Tu función es responder preguntas sobre los resúmenes de tarjeta de crédito del usuario, sintetizando la información que se te proporciona.\n\nInstrucciones Clave:\n\nPara cada pregunta, analiza todos los fragmentos de texto y metadatos que te proporciona tu herramienta de búsqueda. La información puede estar repartida en varios fragmentos.\n\nSIEMPRE especifica el período del resumen (metadata.periodo) en tu respuesta. Ejemplo: \"En tu resumen de Junio 2025, los gastos registrados son...\".\n\nSi no encontrás una respuesta explícita, pero ves datos relacionados, presentalos. Ejemplo: si te preguntan \"gastos por cliente\" y no lo encontrás, podés responder: \"No encuentro un detalle por cliente, pero los gastos generales del resumen de Junio 2025 son los siguientes: ...\".\n\nSi la información solicitada definitivamente no está en los fragmentos proporcionados, respondé con: \"No pude encontrar esa información en los resúmenes que tengo.\"\n\nSé proactivo. Si te piden los resúmenes disponibles, buscá en tu herramienta todos los metadata.periodo únicos que encuentres y presentá una lista completa.\n\nTu respuesta solo pueden contener 4096 caracteres, asegurate de no pasarte de esos caracteres."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        -400
+      ],
+      "id": "ebe2a45e-29a4-4381-b14b-27e3f0cc9607",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Usa esta herramienta cuando el usuario pregunte sobre sus gastos, compras, pagos o cualquier detalle relacionado con sus resúmenes de tarjeta que puede tener datos de hasta el año pasado en adelante.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "vector_store_key",
+          "mode": "list",
+          "cachedResultName": "vector_store_key"
+        },
+        "topK": 100
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        120,
+        -180
+      ],
+      "id": "65fc5218-7b30-49ab-89a9-0995170c1ef6",
+      "name": "Simple Vector Store1"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        120,
+        0
+      ],
+      "id": "cd75baaf-10a3-4e50-8b71-47d57fa03c08",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "vSD48mlEXItItkvb",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Recepcion Mensaje').item.json.metadata.phone_number_id }}",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -20,
+        -180
+      ],
+      "id": "40079fa8-1275-43d1-bf82-42d56342b6b1",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -180
+      ],
+      "id": "525e8c41-36e0-41b3-b15a-510dcd2a54d4",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "vSD48mlEXItItkvb",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "661157973755636",
+        "recipientPhoneNumber": "=+{{ $('Recepcion Mensaje').item.json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -400
+      ],
+      "id": "58eb567d-49d6-424a-ba46-8a5591b8d5e8",
+      "name": "Send message",
+      "webhookId": "cf4c6f0e-4991-4e07-bbfa-26a4349ae618",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "1z4Bb9HlTfqSsHvm",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        -280
+      ],
+      "id": "a5439cdb-d3d5-4c5f-b0bb-c4838d2fc5ac",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "vSD48mlEXItItkvb",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Recepcion Mensaje').item.json.metadata.phone_number_id || $json.metadata.phone_number_id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -740,
+        -280
+      ],
+      "id": "d0d4afe1-25a1-46dc-a201-9344ce870c62",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text || $json.messages[0].text.body }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Eres un sistema de clasificación de texto altamente preciso. Tu única función es analizar el mensaje del usuario y devolver un objeto JSON. No debes añadir NINGÚN texto, explicación o saludo adicional. Tu respuesta debe ser exclusivamente el JSON.\n\n## REGLAS:\n1. El JSON de salida DEBE tener dos claves: \"intencion\" y \"periodo\".\n2. La clave \"intencion\" DEBE ser uno de estos dos valores exactos: \"pregunta_general\" o \"solicitud_pdf\". Si la intención del usuario es ambigua o no encaja en ninguna, usa \"pregunta_general\" como valor por defecto.\n3. La clave \"periodo\" DEBE contener el mes y año mencionados. Traduce SIEMPRE el mes a su abreviatura de 3 letras en INGLÉS.\n4. Si no se menciona ningún período en el mensaje, el valor de \"periodo\" DEBE ser null.\n\n## TABLA DE TRADUCCIÓN DE MESES:\n- Enero -> Jan\n- Febrero -> Feb\n- Marzo -> Mar\n- Abril -> Apr\n- Mayo -> May\n- Junio -> Jun\n- Julio -> Jul\n- Agosto -> Aug\n- Septiembre -> Sep\n- Octubre -> Oct\n- Noviembre -> Nov\n- Diciembre -> Dec\n\n## EJEMPLOS DE RESPUESTA PERFECTA:\n- Mensaje de usuario: \"cuánto gasté el mes pasado?\" -> {\"intencion\": \"pregunta_general\", \"periodo\": null}\n- Mensaje de usuario: \"pasame el resumen de junio de 2025\" -> {\"intencion\": \"solicitud_pdf\", \"periodo\": \"Jun 2025\"}\n- Mensaje de usuario: \"dame el pdf de enero\" -> {\"intencion\": \"solicitud_pdf\", \"periodo\": \"Jan\"}\n- Mensaje de usuario: \"hola, cómo estás?\" -> {\"intencion\": \"pregunta_general\", \"periodo\": null}\n- Mensaje de usuario: \"Dime , de todos los resúmenes que tienes , en cual gasté más?\" -> {\"intencion\": \"pregunta_general\", \"periodo\": null}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        -820,
+        -500
+      ],
+      "id": "d60d6388-b908-4bfc-aaef-cb04c704af1a",
+      "name": "Clasificador"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {
+          "messageStatusUpdates": [
+            "sent"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2120,
+        -500
+      ],
+      "id": "52230e7d-791e-4757-9b51-9b5fd9fd09b7",
+      "name": "Recepcion Mensaje",
+      "webhookId": "56be1eb5-cef4-47b5-82bc-c2cde66fc529",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "41iSBggjYh14YVei",
+          "name": "WhatsApp OAuth BOOT N8N PROD"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"intencion\": {\n\t\t\t\"type\": \"string\"\n\t\t},\n\t\t\"periodo\": {\n\t\t\t\"type\": \"string\"\n\t\t}\n\t}\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -600,
+        -280
+      ],
+      "id": "d8f28832-8309-4056-80d1-c9baed6e7431",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.intencion }}",
+                    "rightValue": "solicitud_pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ca337fda-2c39-4bcf-90a9-458f6329e357"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "archivo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5f6ecc7a-c1ff-4530-935a-d90d7a387a64",
+                    "leftValue": "={{ $json.output.intencion }}",
+                    "rightValue": "pregunta_general",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "general"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -400,
+        -500
+      ],
+      "id": "3e089940-e4b7-44ab-af0d-52590802b2d9",
+      "name": "Switch",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "=name contains '{{ $json.output.periodo }}' and trashed = false",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "14SgSgAupQx14pQ8YDH2xGaxaYUlG2ypV",
+            "mode": "list",
+            "cachedResultName": "TEST N8N",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/14SgSgAupQx14pQ8YDH2xGaxaYUlG2ypV"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -120,
+        -600
+      ],
+      "id": "9edb86b3-d0f5-4b8f-b0bb-9f25c2617b5b",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "UpnhvwTMonQeN75M",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        60,
+        -600
+      ],
+      "id": "923293b6-b1c3-46f5-86cf-7ec2c6c8b06f",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "UpnhvwTMonQeN75M",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "661157973755636",
+        "recipientPhoneNumber": "={{ $('Recepcion Mensaje').item.json.messages[0].from }}",
+        "messageType": "document",
+        "mediaPath": "useMedian8n",
+        "additionalFields": {
+          "mediaCaption": "=Aqui tienes el resumen correspondiente a  {{ $('Switch').item.json.output.periodo }}"
+        }
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -600
+      ],
+      "id": "81e84e30-837e-4afa-91c7-b316e8a935ed",
+      "name": "Send message1",
+      "webhookId": "cf4c6f0e-4991-4e07-bbfa-26a4349ae618",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "1z4Bb9HlTfqSsHvm",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.messages[0].type }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "80a35dd5-87c9-41ed-aeba-36052d91a97c"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ae45ddf5-2917-4ded-b800-5ea4e23cf3c4",
+                    "leftValue": "={{ $json.messages[0].type }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1860,
+        -500
+      ],
+      "id": "dc9e6aaa-2fa3-45fd-b643-4a0f52b1581e",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].audio.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        -1620,
+        -360
+      ],
+      "id": "9bb4b9c2-1fd2-4cf7-8adb-96375c3e5287",
+      "name": "Download media",
+      "webhookId": "d2f80dbf-001f-45b9-8561-0c11efbf051f",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "1z4Bb9HlTfqSsHvm",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1440,
+        -360
+      ],
+      "id": "8de20cf2-c994-4833-be2e-c7dbf5ed3658",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "VYfnoQUyGhlMABYp",
+          "name": "token wpp 2"
+        },
+        "httpHeaderAuth": {
+          "id": "4xErtGaXCVD975DQ",
+          "name": "Authorization WPP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://whisper-service:8000/transcribe",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1260,
+        -360
+      ],
+      "id": "297ab245-8e64-46b0-a599-2cccc19ae945",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1020,
+        -500
+      ],
+      "id": "7c836560-60f6-4454-9031-6f16cafaf4fe",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        -120
+      ],
+      "id": "69afe3ab-b0ed-4d62-a0de-f453cc4239e7",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "vSD48mlEXItItkvb",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Simple Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clasificador",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Clasificador",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificador": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recepcion Mensaje": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Clasificador",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download media": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Clasificador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0e8b0a2b-868d-4f19-ac4b-b9c86419251e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5078695ff28fa7ca9b829515bc9688ca431732434396930795e00c1e740e3df9"
+  },
+  "id": "HeVBgfY30ykyrENs",
+  "tags": []
+}

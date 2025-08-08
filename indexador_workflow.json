@@ -1,0 +1,300 @@
+{
+  "name": "El Indexador",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "14SgSgAupQx14pQ8YDH2xGaxaYUlG2ypV",
+          "mode": "list",
+          "cachedResultName": "TEST N8N",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/14SgSgAupQx14pQ8YDH2xGaxaYUlG2ypV"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -280
+      ],
+      "id": "73b64441-30ff-476d-8f33-eebd52bd4add",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "UpnhvwTMonQeN75M",
+          "name": "Google Drive account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "=data",
+        "options": {
+          "joinPages": true
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -20
+      ],
+      "id": "c3d6ddac-9654-43b4-a8ef-c445aafdc7ee",
+      "name": "Extract from File",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -220,
+        -20
+      ],
+      "id": "c10ed319-163d-4bf9-ba30-34c9e8b77257",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "UpnhvwTMonQeN75M",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Array para guardar TODOS los trozos de texto de TODOS los archivos\nconst todosLosChunks = [];\nconst chunkSize = 1000;\n\n// Obtenemos los resultados de los nodos ANTERIORES\nconst itemsConTexto = $input.all(); // Datos del 'Extract from File'\nconst itemsConNombre = $('Download file').all(); // Datos del 'Download file'\n\n// Iteramos usando un índice numérico para poder alinear los datos\nfor (let i = 0; i < itemsConTexto.length; i++) {\n  \n  // El item con el texto extraído (del input directo)\n  const itemTexto = itemsConTexto[i];\n  \n  // El item con el nombre del archivo (del nodo 'Download file')\n  const itemNombre = itemsConNombre[i];\n  \n  // Ahora sí podemos obtener ambos datos\n  const nombreArchivo = itemNombre.json.name;\n  const textoLargo = itemTexto.json.text;\n\n  // El resto del código es el mismo\n  const match = nombreArchivo.match(/(\\w{3})_(\\d{4})/);\n  const fechaMetadata = match ? `${match[1]} ${match[2]}` : 'Fecha desconocida';\n\n  if (typeof textoLargo === 'string' && textoLargo.length > 0) {\n    for (let j = 0; j < textoLargo.length; j += chunkSize) {\n      const nuevoItem = {\n        json: {\n          text: textoLargo.substring(j, j + chunkSize),\n          metadata: {\n            periodo: fechaMetadata,\n            archivo: nombreArchivo\n          }\n        }\n      };\n      todosLosChunks.push(nuevoItem);\n    }\n  }\n}\n\n// Devolvemos la lista completa con todos los trozos y sus metadatos\nreturn todosLosChunks;\n\n\n/*\n// Array para guardar TODOS los trozos de texto de TODOS los archivos\nconst todosLosChunks = [];\nconst chunkSize = 1000;\n\n// Iteramos sobre cada item (cada PDF procesado) que llegó al nodo\nfor (const item of $input.all()) {\n  // Obtenemos el texto del PDF actual. Ahora es un string directo.\n  const textoLargo = item.json.text;\n\n  // Verificamos si es un string válido y no está vacío\n  if (typeof textoLargo === 'string' && textoLargo.length > 0) {\n    \n    // Cortamos el texto largo en trozos (chunks)\n    for (let i = 0; i < textoLargo.length; i += chunkSize) {\n      const nuevoItem = {\n        json: {\n          text: textoLargo.substring(i, i + chunkSize)\n        }\n      };\n      // Lo añadimos a nuestra lista general\n      todosLosChunks.push(nuevoItem);\n    }\n  }\n}\n\n// Devolvemos la lista completa con todos los trozos de todos los archivos\nreturn todosLosChunks;\n*/"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        -20
+      ],
+      "id": "8c33b723-d3eb-42cb-b59e-bfcebd03fa5e",
+      "name": "Code",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "vector_store_key",
+          "mode": "list",
+          "cachedResultName": "vector_store_key"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        440,
+        -20
+      ],
+      "id": "9e925c14-0be2-4c65-9efe-7d15b642b3e2",
+      "name": "Simple Vector Store",
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        440,
+        200
+      ],
+      "id": "e62d9d76-fdf1-4325-abf3-fd1b5b4257b0",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "vSD48mlEXItItkvb",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "periodo",
+                "value": "={{ $json.metadata.periodo }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        200
+      ],
+      "id": "d7989a3c-e728-443d-a791-8f9bff9aa315",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "'14SgSgAupQx14pQ8YDH2xGaxaYUlG2ypV' in parents and trashed = false",
+        "returnAll": true,
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -460,
+        -20
+      ],
+      "id": "d34f4a79-97a4-4b62-b54a-231b684d8a5b",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "UpnhvwTMonQeN75M",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -680,
+        -20
+      ],
+      "id": "33ec5d1a-63b7-412a-b2c4-18180c8ff257",
+      "name": "When clicking ‘Execute workflow’"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        []
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store": {
+      "main": [
+        []
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5421f8af-a311-42d0-9ee1-36e2b73a664b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5078695ff28fa7ca9b829515bc9688ca431732434396930795e00c1e740e3df9"
+  },
+  "id": "2RDcchL7314ET91F",
+  "tags": []
+}
